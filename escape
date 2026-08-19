@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The White Archive — A Roanoke Investigation</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&family=Spectral+SC:wght@500;600&family=Courier+Prime&display=swap');
+
+:root{
+  --wood-dark:#1c140b;
+  --wood-mid:#2a1c10;
+  --parchment:#ece0c4;
+  --parchment-dark:#ddceaa;
+  --ink:#2b1d0e;
+  --ink-soft:#4a3a24;
+  --wax:#8c2b1b;
+  --wax-dark:#6b1f13;
+  --verdigris:#4e6b5c;
+  --gold:#a9782f;
+  --gold-light:#c99a4d;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:
+    radial-gradient(ellipse at top, #241708 0%, var(--wood-dark) 60%),
+    var(--wood-dark);
+  min-height:100vh;
+  font-family:'Spectral',serif;
+  color:var(--ink);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:28px 14px 60px;
+}
+
+.title-block{
+  text-align:center;
+  color:var(--parchment);
+  margin-bottom:18px;
+}
+.eyebrow{
+  font-family:'Spectral SC',serif;
+  letter-spacing:0.35em;
+  font-size:11px;
+  color:var(--gold-light);
+  text-transform:uppercase;
+  margin-bottom:6px;
+}
+.title-block h1{
+  font-family:'IM Fell English SC',serif;
+  font-size:clamp(28px,5vw,44px);
+  margin:0 0 4px;
+  font-weight:400;
+  letter-spacing:0.02em;
+}
+.title-block p{
+  font-size:14px;
+  color:#c9bda0;
+  margin:0;
+  font-style:italic;
+}
+
+/* Seal tracker */
+.seals{
+  display:flex;
+  gap:10px;
+  margin:20px 0 6px;
+  flex-wrap:wrap;
+  justify-content:center;
+}
+.seal{
+  width:34px;height:34px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, #a8391f, var(--wax-dark) 70%);
+  box-shadow: inset 0 2px 3px rgba(255,255,255,0.25), inset 0 -3px 5px rgba(0,0,0,0.5), 0 1px 3px rgba(0,0,0,0.6);
+  position:relative;
+  opacity:0.4;
+  transition:all .5s ease;
+}
+.seal.active{opacity:1;}
+.seal.solved{
+  background:radial-gradient(circle at 35% 30%, #6f8a76, var(--verdigris) 70%);
+  opacity:1;
+}
+.seal.solved::after{
+  content:'';
+  position:absolute; top:47%; left:8%;
+  width:84%; height:2px;
+  background:rgba(20,20,10,0.55);
+  transform:rotate(-18deg);
+}
+.seal-label{
+  text-align:center;color:#8a7c5e;font-size:11px;letter-spacing:0.15em;
+  text-transform:uppercase;margin-bottom:24px;
+}
+
+/* Lantern / status bar */
+.status-bar{
+  display:flex; align-items:center; gap:14px;
+  color:#a99a75; font-size:12px; letter-spacing:0.08em;
+  margin-bottom:20px;
+}
+.lantern-flame{
+  width:10px;height:14px;border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;
+  background:radial-gradient(circle at 50% 70%, #ffd98a, var(--gold) 70%);
+  box-shadow:0 0 8px 2px rgba(255,190,90,0.5);
+  display:inline-block;
+  transition:opacity .4s;
+}
+
+/* Card / document */
+.stage{
+  width:100%;
+  max-width:660px;
+}
+.card{
+  background:
+    linear-gradient(180deg, var(--parchment) 0%, var(--parchment-dark) 100%);
+  border-radius:3px;
+  padding:36px 34px 30px;
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,0.15),
+    0 18px 40px rgba(0,0,0,0.55),
+    inset 0 0 60px rgba(120,90,40,0.12);
+  position:relative;
+  animation:settle .5s ease;
+}
+.card::before{
+  content:'';
+  position:absolute; inset:10px;
+  border:1px solid rgba(80,60,25,0.25);
+  pointer-events:none;
+}
+@keyframes settle{
+  from{opacity:0; transform:translateY(10px);}
+  to{opacity:1; transform:translateY(0);}
+}
+
+.eyebrow-card{
+  font-family:'Spectral SC',serif;
+  font-size:11px;
+  letter-spacing:0.25em;
+  text-transform:uppercase;
+  color:var(--wax);
+  margin-bottom:10px;
+}
+h2.puzzle-title{
+  font-family:'IM Fell English SC',serif;
+  font-weight:400;
+  font-size:26px;
+  margin:0 0 16px;
+  color:var(--ink);
+  border-bottom:1px solid rgba(80,60,25,0.3);
+  padding-bottom:12px;
+}
+
+.source{
+  background:rgba(255,252,240,0.5);
+  border-left:3px solid var(--gold);
+  padding:16px 18px;
+  margin:16px 0;
+  font-style:italic;
+  font-size:15.5px;
+  line-height:1.65;
+  color:var(--ink-soft);
+}
+.source.transcript{font-family:'Spectral',serif;}
+.source.cipher{
+  font-family:'Courier Prime',monospace;
+  font-style:normal;
+  letter-spacing:0.06em;
+  font-size:15px;
+  word-spacing:6px;
+  color:var(--ink);
+  background:rgba(230,218,190,0.6);
+  border-left:3px solid var(--verdigris);
+}
+.source.visual{
+  border-left:3px solid var(--wax);
+}
+.source small{
+  display:block; margin-top:10px; font-style:normal;
+  font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:#8a7c5e;
+}
+
+.prompt-text{margin:16px 0; line-height:1.6; font-size:16px;}
+
+/* answer input */
+.answer-row{display:flex; gap:10px; margin-top:18px; flex-wrap:wrap;}
+input[type=text]{
+  flex:1; min-width:180px;
+  font-family:'Spectral',serif;
+  font-size:16px;
+  padding:11px 14px;
+  border:1px solid #a89468;
+  border-radius:2px;
+  background:#fbf6e8;
+  color:var(--ink);
+}
+input[type=text]:focus{outline:2px solid var(--gold); outline-offset:1px;}
+
+button{
+  font-family:'Spectral SC',serif;
+  letter-spacing:0.06em;
+  font-size:13px;
+  text-transform:uppercase;
+  padding:11px 18px;
+  border:none;
+  border-radius:2px;
+  cursor:pointer;
+  transition:transform .15s ease, box-shadow .15s ease;
+}
+button:focus-visible{outline:2px solid var(--gold-light); outline-offset:2px;}
+.btn-primary{
+  background:linear-gradient(180deg, var(--wax) 0%, var(--wax-dark) 100%);
+  color:#f4e9d8;
+  box-shadow:0 3px 0 #4a1509;
+}
+.btn-primary:hover{transform:translateY(-1px);}
+.btn-primary:active{transform:translateY(1px); box-shadow:0 1px 0 #4a1509;}
+.btn-ghost{
+  background:transparent;
+  border:1px solid var(--ink-soft);
+  color:var(--ink-soft);
+}
+.btn-ghost:hover{background:rgba(80,60,25,0.08);}
+
+/* multiple choice */
+.choices{display:flex; flex-direction:column; gap:10px; margin-top:18px;}
+.choice{
+  text-align:left;
+  background:rgba(255,252,240,0.55);
+  border:1px solid #a89468;
+  padding:13px 16px;
+  border-radius:2px;
+  font-family:'Spectral',serif;
+  font-size:15px;
+  color:var(--ink);
+  cursor:pointer;
+  transition:background .15s;
+}
+.choice:hover{background:rgba(200,170,110,0.35);}
+.choice.correct{background:#cfe0d3; border-color:var(--verdigris);}
+.choice.wrong{background:#e6c9c1; border-color:var(--wax);}
+.choice[disabled]{cursor:default;}
+
+.feedback{
+  margin-top:16px;
+  padding:13px 16px;
+  border-radius:2px;
+  font-size:14.5px;
+  line-height:1.5;
+  display:none;
+}
+.feedback.show{display:block;}
+.feedback.bad{background:rgba(140,43,27,0.12); border-left:3px solid var(--wax); color:#5c1c10;}
+.feedback.good{background:rgba(78,107,92,0.15); border-left:3px solid var(--verdigris); color:#324a3c;}
+
+.hint-row{margin-top:14px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+.hint-box{
+  margin-top:10px; font-size:13.5px; color:var(--ink-soft);
+  background:rgba(169,120,47,0.12); border-left:3px solid var(--gold);
+  padding:10px 14px; display:none;
+}
+.hint-box.show{display:block;}
+
+.footer-nav{
+  display:flex; justify-content:space-between; align-items:center;
+  margin-top:24px;
+}
+.timecheck{
+  font-size:12px; color:#8a7c5e; font-style:italic;
+}
+
+/* evidence log */
+.evidence-log{
+  max-width:660px; width:100%;
+  margin-top:20px;
+  background:rgba(20,14,7,0.55);
+  border:1px solid rgba(180,150,90,0.25);
+  border-radius:3px;
+  padding:16px 20px;
+  color:#c9bda0;
+}
+.evidence-log h3{
+  font-family:'Spectral SC',serif;
+  font-size:12px; letter-spacing:0.2em; text-transform:uppercase;
+  color:var(--gold-light); margin:0 0 10px;
+}
+.evidence-log ul{margin:0; padding-left:18px; font-size:13.5px; line-height:1.7;}
+.evidence-log li{margin-bottom:4px;}
+.evidence-log.empty{display:none;}
+
+/* intro / epilogue extras */
+.begin-wrap{text-align:center; margin-top:22px;}
+.certificate{
+  border:2px solid var(--gold);
+  padding:22px;
+  margin-top:20px;
+  text-align:center;
+}
+.certificate h3{font-family:'IM Fell English SC',serif; font-size:22px; margin:0 0 6px;}
+.certificate .name-line{margin:16px 0;}
+.certificate input{width:80%; text-align:center; border:none; border-bottom:1px solid var(--ink-soft); background:transparent; font-family:'IM Fell English SC',serif; font-size:18px; padding:6px 4px;}
+.certificate input:focus{outline:none;}
+
+@media (max-width:480px){
+  .card{padding:26px 20px 24px;}
+  h2.puzzle-title{font-size:22px;}
+}
+</style>
+</head>
+<body>
+
+<div class="title-block">
+  <div class="eyebrow">Historical Archive Investigation</div>
+  <h1>The White Archive</h1>
+  <p>A Roanoke Mystery, in Six Seals</p>
+</div>
+
+<div class="seals" id="seals"></div>
+<div class="seal-label" id="sealLabel">Seal 1 of 6</div>
+
+<div class="status-bar">
+  <span class="lantern-flame" id="flame"></span>
+  <span id="statusText">The lantern burns steady. You have just entered the archive.</span>
+</div>
+
+<div class="stage" id="stage"></div>
+<div class="evidence-log empty" id="evidenceLog">
+  <h3>Evidence Log</h3>
+  <ul id="evidenceList"></ul>
+</div>
+
+<script>
+/* ---------------------------------------------------------
+   THE WHITE ARCHIVE — Roanoke Escape Room
+   Vanilla JS, single file, no external dependencies
+--------------------------------------------------------- */
+
+const state = {
+  current: 0,           // 0 = intro, 1-6 = puzzles, 7 = epilogue
+  hintsUsedTotal: 0,
+  solved: [false,false,false,false,false,false]
+};
+
+function norm(s){
+  return s.toLowerCase().replace(/[^a-z0-9]/g,'');
+}
+
+const puzzles = [
+/* ---------------- PUZZLE 1 ---------------- */
+{
+  id:1,
+  eyebrow:"The Sealed Trunk",
+  title:"Puzzle 1 — The Numeral Lock",
+  sourceLabel:"A vellum scrap, wedged in the trunk's crack",
+  sourceClass:"transcript",
+  source:`"I, Governor White, having at laſt returned to theſe ſhores after too long an abſence, do here recorde the daye of my arrival back upon Roanoke Iſland, that poſteritie may knowe the trueth of what I found — or did not finde. The yeare of our Lorde, writ belowe in the olde reckoning, that none but a learned hand might reade it plaine:<br><br><strong style="font-size:22px; letter-spacing:0.1em;">MDXC</strong><br><br>Let this number be the key to what followes."`,
+  prompt:"Carved into the lid, above the lock, are four empty numeral slots. Translate the Roman numeral <strong>MDXC</strong> into standard digits and enter it below to open the trunk.",
+  type:"text",
+  check:(a)=> norm(a) === "1590",
+  wrongFeedback:"The lock does not budge. Somewhere in the numeral, you've misread a value — remember: M = 1000, D = 500, X = 10, C = 100, and when a smaller numeral sits before a larger one, it is <em>subtracted</em>.",
+  hints:[
+    "Break MDXC into its parts: M, D, X, C. Add the ones that are in descending order, but watch the last two letters closely.",
+    "M = 1000, D = 500. Then XC — since X (10) comes before C (100), you subtract: 100 − 10 = 90. So MDXC = 1000 + 500 + 90."
+  ],
+  successFeedback:"The tumblers click. The lid creaks open, releasing the smell of old paper and salt air. Inside: a folded letter, sealed in wax, and a hand-drawn map.",
+  evidence:"1590 — the year Governor White finally returned to Roanoke, three years after leaving, and found the colony deserted."
+},
+
+/* ---------------- PUZZLE 2 ---------------- */
+{
+  id:2,
+  eyebrow:"The Sealed Letter",
+  title:"Puzzle 2 — The Coded Account",
+  sourceLabel:"White's own account, describing what he found upon the fence post",
+  sourceClass:"transcript",
+  source:`"Upon a great tree, in fayre Romane letters, was graven CROATOAN, without any croſſe or figne of diſtreſſe. Now, that ye who read this after me might not doubt what I my ſelfe believe, I have written the trueth of it below — but disguised, for feare this parchment fall into vnfriendly hands. Shift each letter back by so many places as there are letters in the worde carved upon the tree, and you shall reade my meaning plaine."`,
+  prompt:"The coded line below was shifted <em>forward</em> through the alphabet by the number of letters in the word <strong>CROATOAN</strong>. Count those letters, then shift each letter of the code <em>backward</em> by that same amount to decode White's true belief.",
+  type:"text",
+  sourceLabel2:"The coded line",
+  sourceClass2:"cipher",
+  source2:"BPMG EMVB BW TQDM EQBP NZQMVLA",
+  prompt2:"Type your decoded sentence below (spacing doesn't need to be exact):",
+  check:(a)=>{
+    const n = norm(a);
+    return n.includes("wenttolive") || n.includes("livewithfriends") || n === "theywenttolivewithfriends";
+  },
+  wrongFeedback:"That is not quite the phrase White hid. Recount the letters in CROATOAN carefully — that count is your shift number.",
+  hints:[
+    "CROATOAN has 8 letters. Shift each letter of the coded line backward by 8 (B→…count back 8 letters from B, wrapping to the end of the alphabet if needed).",
+    "The first coded word 'BPMG' decodes, letter by letter shifted back 8, to a short word describing what the colonists did — it starts with 'T' and rhymes with 'grey.' The full sentence is: THEY WENT TO LIVE WITH FRIENDS."
+  ],
+  successFeedback:"The hidden sentence emerges: <strong>THEY WENT TO LIVE WITH FRIENDS.</strong> No cross was carved — the agreed-upon sign of trouble. Whatever happened, it seems the colonists left in peace, not in panic.",
+  evidence:"The word CROATOAN was carved with no cross beside it — the colonists' agreed distress signal. White's own decoded note says they 'went to live with friends.'"
+},
+
+/* ---------------- PUZZLE 3 ---------------- */
+{
+  id:3,
+  eyebrow:"The Virginea Pars Map",
+  title:"Puzzle 3 — What Lies Beneath the Patch",
+  sourceLabel:"A vivid description of the map found folded inside the trunk",
+  sourceClass:"visual",
+  source:`You unroll a large hand-painted map — John White's famous <em>Virginea Pars</em>, showing the coastline from the Chesapeake down through Roanoke and Croatoan Island, rivers rendered in delicate blue, forests in soft green, and small painted symbols marking Native villages all along the sounds.<br><br>
+  But near the map's center, over the mainland northwest of Roanoke, something is wrong: a small square of parchment has been <strong>pasted directly onto the map</strong>, covering something beneath it. Holding it to the lantern light, you can just make out a faint four-pointed star shape showing through the patch.<br><br>
+  You compare that faint star shape to the map's other symbols. It matches — exactly — the small star icon used <em>three other times</em> on the map, always in one specific kind of place.`,
+  prompt:"Everywhere else on the map, that four-pointed star symbol marks the same kind of location. Based on that pattern, what is most likely hidden beneath the patch — and what does it suggest happened to the colonists?",
+  type:"choice",
+  options:[
+    "They boarded ships and were lost at sea in a storm.",
+    "The symbol marks a Native settlement — meaning the colonists likely relocated to an existing Native community.",
+    "Spanish soldiers attacked and burned the fort at that location.",
+    "The symbol marks a graveyard where the colonists were buried."
+  ],
+  correctIndex:1,
+  wrongFeedback:"Look again at what the symbol means everywhere else it appears on the map — that pattern is the clue, not an unrelated guess.",
+  hints:[
+    "This isn't invented for the puzzle — real historians used infrared imaging on the actual Virginea Pars map and found a hidden star-shaped fort symbol under a patch, in this same location.",
+    "The star symbol, wherever else it appears on White's map, always sits beside a Native village that was already inhabited — not an empty or ruined place."
+  ],
+  successFeedback:"You've matched the pattern correctly. The patch conceals a location historians call 'Site X' — and the symbol beneath it matches those used for occupied Native settlements, not for ruins or graves.",
+  evidence:"Infrared analysis of the real Virginea Pars map reveals a hidden star-shaped fort symbol under a patch, at a site matching the marks used for occupied Native villages elsewhere on the map."
+},
+
+/* ---------------- PUZZLE 4 ---------------- */
+{
+  id:4,
+  eyebrow:"A Later Report, 1709",
+  title:"Puzzle 4 — Weighing the Evidence",
+  sourceLabel:"A paraphrased account by explorer John Lawson, found tucked behind the map",
+  sourceClass:"transcript",
+  source:`Over a century after White's letter, an English explorer named John Lawson traveled the Carolina coast and visited the people living on Hatteras Island — the very island once called Croatoan. He recorded several unusual details in his journal:<br><br>
+  • Several Hatteras people had <strong>grey eyes</strong>, a trait rare among Native communities in the region.<br>
+  • The Hatteras people themselves told him their <strong>ancestors could "talk in a book"</strong> — meaning, they said, that their ancestors had been able to read and write.<br>
+  • The Hatteras were skilled at trading corn and fish with English sailors passing the coast.<br>
+  • Hatteras Island sat directly along a well-known shipping route.`,
+  prompt:"As a historian, you know that one strong piece of evidence is convincing — but two <em>independent</em> pieces of evidence pointing to the same conclusion are stronger still. Which piece of evidence (or combination) most strongly supports the idea that the Roanoke colonists assimilated into the Hatteras community?",
+  type:"choice",
+  options:[
+    "The grey eyes alone — an unusual trait doesn't need any other explanation.",
+    "The oral tradition of literate ancestors alone — spoken history is always accurate.",
+    "The grey eyes AND the oral tradition together — two independent, unrelated clues pointing to the same conclusion.",
+    "The corn trading — it shows the two groups had positive contact."
+  ],
+  correctIndex:2,
+  wrongFeedback:"Think about how historians build a case: a single unusual detail could be a coincidence. What makes evidence convincing is when separate, unrelated clues line up.",
+  hints:[
+    "Trading corn just shows contact between two groups — it doesn't by itself explain grey eyes or a shared story about reading.",
+    "A physical trait (grey eyes) and a piece of oral history are two completely different types of evidence — coming from two different sources but pointing to the same answer. That's what makes a historical case strong."
+  ],
+  successFeedback:"Correct — historians look for corroboration: separate clues, from separate sources, telling the same story. Grey eyes and the 'talk in a book' tradition, together, are far more convincing than either alone.",
+  evidence:"In 1709, explorer John Lawson found Hatteras Islanders with grey eyes whose oral tradition claimed literate English ancestors — two independent clues pointing the same direction."
+},
+
+/* ---------------- PUZZLE 5 ---------------- */
+{
+  id:5,
+  eyebrow:"The Cipher Wheel",
+  title:"Puzzle 5 — The Reversed Alphabet",
+  sourceLabel:"A small wooden disc, tucked in the letter's wax seal",
+  sourceClass:"visual",
+  source:`A circular wooden disc falls from the folds of the letter — a simple cipher wheel. Two rings of the alphabet are carved into it, one inside the other. When you rotate the inner ring, you notice something: A lines up with Z, B lines up with Y, C lines up with X — the whole alphabet is simply <strong>reversed</strong>. This kind of cipher is called an <strong>Atbash cipher</strong>: the first letter swaps with the last, the second with the second-to-last, and so on all the way through.`,
+  prompt:"Use the reversed alphabet (A↔Z, B↔Y, C↔X, D↔W, E↔V, F↔U, G↔T, H↔S, I↔R, J↔Q, K↔P, L↔O, M↔N) to decode the final line, said to name the destination White believed the colonists reached:",
+  sourceLabel2:"The final coded line",
+  sourceClass2:"cipher",
+  source2:"SZGGVIZH RHOZMW",
+  type:"text",
+  check:(a)=>{
+    const n = norm(a);
+    return n.includes("hatteras") && n.includes("island");
+  },
+  wrongFeedback:"Not quite — double check each letter against the reversed pairs (remember, A swaps with Z, B with Y, and so on).",
+  hints:[
+    "The first word starts 'S-Z-G-G...' — S swaps with H, Z swaps with A, G swaps with T. That already spells the start of a real place name.",
+    "The decoded phrase is two words: the name of the island, and the word 'ISLAND' itself. It reads: HATTERAS ISLAND."
+  ],
+  successFeedback:"The wheel gives up its secret: <strong>HATTERAS ISLAND</strong> — the same island the Native people called Croatoan.",
+  evidence:"White's cipher wheel names the destination directly: Hatteras Island, also known in his day as Croatoan Island."
+},
+
+/* ---------------- PUZZLE 6 ---------------- */
+{
+  id:6,
+  eyebrow:"The Historian's Conclusion",
+  title:"Puzzle 6 — Your Theory",
+  sourceLabel:"The final page of White's letter",
+  sourceClass:"transcript",
+  source:`"I have set downe here all that I discovered and all that I came to believe, though I never lived to prove it to the ſatiſfaction of thoſe in England who preferred darker tales. I leave it to ſome future hand, with clearer eyes than mine and greater knowledge yet to come, to weigh the ſignes I have gathered and to judge for themselves the trueth of what became of my colonie."`,
+  prompt:"Review your Evidence Log below. Based on everything you've uncovered — the undamaged carving, the decoded note, the hidden map symbol, and the 1709 report — which theory does the evidence best support?",
+  type:"choice",
+  options:[
+    "A hurricane destroyed the colony and scattered the survivors.",
+    "The colonists assimilated into the Hatteras/Croatoan community.",
+    "Powhatan's warriors attacked and killed the colonists.",
+    "Spanish soldiers from Florida raided the settlement."
+  ],
+  correctIndex:1,
+  wrongFeedback:"Look back at your Evidence Log — every clue you've gathered points the same direction. Does this option match all four pieces of evidence, or does it contradict some of them?",
+  hints:[
+    "A weather disaster or an attack would likely have left signs of violence or a rushed departure — like the agreed distress cross. None was found.",
+    "Every single clue — the missing cross, the decoded note, the map symbol, and the 1709 report — supports one specific theory. Which one do all four agree on?"
+  ],
+  successFeedback:"FINAL SEAL BROKEN.",
+  evidence:"Conclusion: the evidence — consistently, across four independent sources — points to peaceful assimilation into the Hatteras/Croatoan community, not disaster or violence."
+}
+];
+
+/* ---------------- RENDERING ---------------- */
+
+const stage = document.getElementById('stage');
+const evidenceLogEl = document.getElementById('evidenceLog');
+const evidenceListEl = document.getElementById('evidenceList');
+const statusText = document.getElementById('statusText');
+const flame = document.getElementById('flame');
+const sealsEl = document.getElementById('seals');
+const sealLabel = document.getElementById('sealLabel');
+
+const timeChecks = [
+  "You have been in the archive perhaps ten minutes. The lantern burns steady.",
+  "Twenty minutes gone. Wax has begun to pool at the lantern's base.",
+  "Thirty minutes now. The flame gutters slightly — you should work with purpose.",
+  "Nearly forty minutes in the archive. The oil is low, but so is your remaining doubt.",
+  "Almost fifty minutes. One seal remains. The lantern flickers its last light.",
+  "The lantern goes dark — but you no longer need it. You have your answer."
+];
+
+function renderSeals(){
+  sealsEl.innerHTML = '';
+  for(let i=0;i<6;i++){
+    const d = document.createElement('div');
+    d.className = 'seal';
+    if(state.solved[i]) d.className += ' solved';
+    else if(i === state.current-1) d.className += ' active';
+    sealsEl.appendChild(d);
+  }
+  sealLabel.textContent = state.current===0 ? "Six seals bind this mystery" :
+    (state.current===7 ? "All six seals broken" : `Seal ${state.current} of 6`);
+  flame.style.opacity = Math.max(0.3, 1 - state.hintsUsedTotal*0.06);
+}
+
+function updateEvidenceLog(){
+  const solvedAny = state.solved.some(Boolean);
+  evidenceLogEl.className = solvedAny ? 'evidence-log' : 'evidence-log empty';
+  evidenceListEl.innerHTML = '';
+  puzzles.forEach((p,i)=>{
+    if(state.solved[i]){
+      const li = document.createElement('li');
+      li.textContent = p.evidence;
+      evidenceListEl.appendChild(li);
+    }
+  });
+}
+
+function renderIntro(){
+  stage.innerHTML = `
+    <div class="card">
+      <div class="eyebrow-card">Prologue</div>
+      <h2 class="puzzle-title">The Dare Family Bequest</h2>
+      <p class="prompt-text">
+      The dust of four centuries rises as you push open the heavy door of the old historical society basement.
+      A lantern flickers, its light catching a stack of crates marked <em>"PRIVATE COLLECTION — DARE FAMILY BEQUEST, 1888."</em>
+      Beneath a false floorboard, you find it: an iron-bound trunk, sealed shut, with a small brass plate engraved <strong>"J.W."</strong>
+      </p>
+      <p class="prompt-text">
+      You are an investigative historian who has spent three years chasing a rumor — that John White, governor of the Lost Colony,
+      left behind a hidden account of what truly happened at Roanoke in 1587. Official history says all 117 colonists vanished
+      without a trace, leaving only one word carved into a fence post: <strong>CROATOAN</strong>. But you've heard whispers of a fourth
+      theory — one White himself may have proven, and hidden away.
+      </p>
+      <p class="prompt-text">
+      The trunk has no keyhole. Only a four-digit numeral lock — and a scrap of vellum wedged into a crack in the wood.
+      </p>
+      <div class="begin-wrap">
+        <button class="btn-primary" onclick="startGame()">Open the Archive</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderPuzzle(index){
+  const p = puzzles[index];
+
+  let sourceBlock = `
+    <div class="source ${p.sourceClass}">
+      ${p.source}
+      <small>${p.sourceLabel}</small>
+    </div>`;
+
+  let source2Block = '';
+  if(p.source2){
+    source2Block = `
+      <div class="source ${p.sourceClass2}">
+        ${p.source2}
+        <small>${p.sourceLabel2}</small>
+      </div>`;
+  }
+
+  let answerBlock = '';
+  if(p.type === 'text'){
+    answerBlock = `
+      <div class="answer-row">
+        <input type="text" id="answerInput" placeholder="Type your answer…" autocomplete="off"
+          onkeydown="if(event.key==='Enter') submitAnswer(${index})">
+        <button class="btn-primary" onclick="submitAnswer(${index})">Submit</button>
+      </div>`;
+  } else {
+    answerBlock = `<div class="choices" id="choicesWrap">` +
+      p.options.map((opt,i)=>`<button class="choice" onclick="submitChoice(${index}, ${i}, this)">${opt}</button>`).join('') +
+      `</div>`;
+  }
+
+  stage.innerHTML = `
+    <div class="card">
+      <div class="eyebrow-card">${p.eyebrow}</div>
+      <h2 class="puzzle-title">${p.title}</h2>
+      ${sourceBlock}
+      <p class="prompt-text">${p.prompt}</p>
+      ${source2Block}
+      ${p.prompt2 ? `<p class="prompt-text">${p.prompt2}</p>` : ''}
+      ${answerBlock}
+      <div class="feedback" id="feedback"></div>
+      <div class="hint-row">
+        <button class="btn-ghost" id="hintBtn" onclick="showHint(${index})">Request a Hint</button>
+      </div>
+      <div class="hint-box" id="hintBox"></div>
+    </div>
+  `;
+}
+
+function renderEpilogue(){
+  stage.innerHTML = `
+    <div class="card">
+      <div class="eyebrow-card">Epilogue</div>
+      <h2 class="puzzle-title">The Archive Closes</h2>
+      <p class="prompt-text">
+      All six seals lie broken. You sit back from the trunk, the lantern nearly spent, and read White's final words once more.
+      No single clue proves what happened at Roanoke in 1587 — no historian, then or now, has "solved" it with total certainty.
+      But the evidence you've gathered tonight — the missing distress cross, the decoded note, the hidden map symbol, and the
+      1709 report from Hatteras Island — all points in the same direction.
+      </p>
+      <p class="prompt-text">
+      Today, many historians consider <strong>peaceful assimilation into the Hatteras/Croatoan community</strong> the theory best
+      supported by the evidence — though it remains a theory, not a proven fact. Real archaeologists and historians (including
+      the First Colony Foundation) continue to dig, literally, for more answers. The mystery isn't fully closed — but tonight,
+      you've done what every good historian does: followed the evidence, weighed it carefully, and drawn the most reasonable
+      conclusion you could.
+      </p>
+      <div class="certificate">
+        <h3>Certificate of Investigation</h3>
+        <p style="font-size:13px; color:#6b5c3e;">This certifies that</p>
+        <div class="name-line"><input type="text" placeholder="type your name"></div>
+        <p style="font-size:13px; color:#6b5c3e;">successfully investigated the John White Archive and reached a<br>
+        historically-supported conclusion about the Lost Colony of Roanoke.</p>
+      </div>
+      <div class="begin-wrap">
+        <button class="btn-ghost" onclick="window.print()">Print This Page</button>
+      </div>
+    </div>
+  `;
+  statusText.textContent = timeChecks[5];
+}
+
+/* ---------------- GAME LOGIC ---------------- */
+
+function startGame(){
+  state.current = 1;
+  renderSeals();
+  renderPuzzle(0);
+  statusText.textContent = "The trunk lock stares back at you, cold and unmoving.";
+}
+
+function submitAnswer(index){
+  const input = document.getElementById('answerInput');
+  const val = input.value;
+  const p = puzzles[index];
+  const feedback = document.getElementById('feedback');
+  if(p.check(val)){
+    handleCorrect(index, p.successFeedback);
+  } else {
+    feedback.className = 'feedback show bad';
+    feedback.innerHTML = p.wrongFeedback;
+  }
+}
+
+function submitChoice(index, choiceIndex, btnEl){
+  const p = puzzles[index];
+  const wrap = document.getElementById('choicesWrap');
+  const feedback = document.getElementById('feedback');
+  const buttons = wrap.querySelectorAll('.choice');
+  buttons.forEach(b=> b.disabled = true);
+
+  if(choiceIndex === p.correctIndex){
+    btnEl.classList.add('correct');
+    handleCorrect(index, p.successFeedback);
+  } else {
+    btnEl.classList.add('wrong');
+    feedback.className = 'feedback show bad';
+    feedback.innerHTML = p.wrongFeedback;
+    buttons.forEach(b=> b.disabled = false);
+  }
+}
+
+function handleCorrect(index, successText){
+  state.solved[index] = true;
+  const feedback = document.getElementById('feedback');
+  feedback.className = 'feedback show good';
+  feedback.innerHTML = successText;
+  updateEvidenceLog();
+  renderSeals();
+
+  const input = document.getElementById('answerInput');
+  if(input) input.disabled = true;
+  const hintBtn = document.getElementById('hintBtn');
+  if(hintBtn) hintBtn.style.display = 'none';
+
+  statusText.textContent = timeChecks[index] || "The lantern flickers.";
+
+  const isLast = index === puzzles.length - 1;
+  const nextBtn = document.createElement('div');
+  nextBtn.className = 'begin-wrap';
+  nextBtn.innerHTML = `<button class="btn-primary" style="margin-top:16px;" onclick="${isLast ? 'goEpilogue()' : `goNext(${index+1})`}">
+    ${isLast ? 'See the Conclusion' : 'Continue the Investigation'}
+  </button>`;
+  document.querySelector('.card').appendChild(nextBtn);
+}
+
+function goNext(nextIndex){
+  state.current = nextIndex + 1;
+  renderSeals();
+  renderPuzzle(nextIndex);
+}
+
+function goEpilogue(){
+  state.current = 7;
+  renderSeals();
+  renderEpilogue();
+}
+
+let hintStage = {};
+function showHint(index){
+  if(hintStage[index] === undefined) hintStage[index] = 0;
+  const p = puzzles[index];
+  const hintBox = document.getElementById('hintBox');
+  if(hintStage[index] < p.hints.length){
+    hintBox.className = 'hint-box show';
+    hintBox.innerHTML = p.hints.slice(0, hintStage[index]+1).map((h,i)=>`<div style="margin-bottom:6px;"><strong>Hint ${i+1}:</strong> ${h}</div>`).join('');
+    hintStage[index]++;
+    state.hintsUsedTotal++;
+    renderSeals();
+  }
+  if(hintStage[index] >= p.hints.length){
+    document.getElementById('hintBtn').disabled = true;
+  }
+}
+
+/* ---------------- INITIALIZATION ---------------- */
+renderIntro();
+renderSeals();
+</script>
+</body>
+</html>
